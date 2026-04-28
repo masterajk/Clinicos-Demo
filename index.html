@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A1A12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ClinicOS Demo">
+<title>ClinicOS — Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:#0A1A12;overscroll-behavior:none;}
+  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+  :root{
+    --bg:#0A1A12;--panel:#112018;--panel2:#162C1E;
+    --border:rgba(45,200,100,0.1);--borderBright:rgba(45,200,100,0.25);
+    --text:#E8F0EB;--muted:rgba(232,240,235,0.4);--faint:rgba(232,240,235,0.07);
+    --green:#2DC864;--greenFaint:rgba(45,200,100,0.08);--greenBorder:rgba(45,200,100,0.25);
+    --amber:#F5C842;--amberFaint:rgba(245,200,66,0.08);
+    --red:#FF5C5C;--redFaint:rgba(255,92,92,0.08);
+    --serif:'Instrument Serif',serif;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+  }
+  .app{font-family:var(--sans);display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden;}
+  .mono{font-family:var(--mono);}
+  .serif{font-family:var(--serif);}
+
+  /* Animations */
+  @keyframes fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slide-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.3}}
+  @keyframes ping{0%{transform:scale(1);opacity:0.8}100%{transform:scale(2);opacity:0}}
+  .fade-up{animation:fade-up 0.35s ease forwards;}
+  button:active{transform:scale(0.96);}
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-thumb{background:rgba(45,200,100,0.2);border-radius:2px;}
+
+  /* Header */
+  .header{
+    background:#080F0B;
+    border-bottom:1px solid var(--borderBright);
+    padding:12px 16px;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .header-left{display:flex;align-items:center;gap:8px;}
+  .header-dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 10px var(--green);
+    animation:pulse-dot 2s infinite;
+  }
+  .header-title{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--green);letter-spacing:0.12em;}
+  .header-sub{font-size:10px;color:var(--muted);margin-top:1px;}
+  .demo-badge{
+    font-family:var(--mono);font-size:9px;
+    background:var(--amberFaint);border:1px solid rgba(245,200,66,0.25);
+    color:var(--amber);border-radius:20px;padding:3px 10px;letter-spacing:0.1em;
+  }
+
+  /* Nav */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:#080F0B;
+    border-top:1px solid var(--borderBright);
+    display:flex;
+    padding-bottom:env(safe-area-inset-bottom);
+    z-index:100;
+  }
+  .nav-btn{
+    flex:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:3px;padding:10px 4px;
+    background:transparent;border:none;cursor:pointer;
+    border-top:2px solid transparent;transition:all 0.15s;
+  }
+  .nav-btn.active{border-top-color:var(--green);}
+  .nav-icon{font-size:17px;filter:grayscale(1) opacity(0.4);}
+  .nav-btn.active .nav-icon{filter:none;}
+  .nav-label{font-family:var(--mono);font-size:8px;letter-spacing:0.1em;color:var(--muted);}
+  .nav-btn.active .nav-label{color:var(--green);}
+
+  /* Main */
+  .main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .page{padding:16px 14px 90px;max-width:540px;margin:0 auto;}
+
+  /* Cards */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;}
+  .card-warm{background:var(--panel);border:1px solid var(--borderBright);border-radius:12px;}
+
+  /* Buttons */
+  .btn-primary{
+    background:var(--green);color:#060F09;
+    border:none;border-radius:10px;
+    font-family:var(--mono);font-weight:700;font-size:12px;
+    cursor:pointer;padding:12px 20px;letter-spacing:0.06em;
+    transition:all 0.15s;
+    box-shadow:0 4px 20px rgba(45,200,100,0.2);
+  }
+  .btn-ghost{
+    background:transparent;color:var(--muted);
+    border:1px solid var(--border);border-radius:10px;
+    font-family:var(--mono);font-size:11px;
+    cursor:pointer;padding:9px 16px;
+    transition:all 0.15s;
+  }
+
+  /* Status chips */
+  .chip{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:0.08em;padding:2px 8px;border-radius:20px;}
+  .chip-green{background:var(--greenFaint);color:var(--green);border:1px solid var(--greenBorder);}
+  .chip-amber{background:var(--amberFaint);color:var(--amber);border:1px solid rgba(245,200,66,0.25);}
+  .chip-red{background:var(--redFaint);color:var(--red);border:1px solid rgba(255,92,92,0.25);}
+  .chip-muted{background:var(--faint);color:var(--muted);border:1px solid var(--border);}
+
+  /* Section label */
+  .sect{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-dot"></div>
+      <div>
+        <div class="header-title">CLINICOS</div>
+        <div class="header-sub" id="header-sub">Mint Dentistry · Kothrud</div>
+      </div>
+    </div>
+    <div class="demo-badge">LIVE DEMO</div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+    <div class="page fade-up" id="page-content"></div>
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="setTab('dashboard')" id="nav-dashboard">
+      <span class="nav-icon">⚡</span>
+      <span class="nav-label">Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('book')" id="nav-book">
+      <span class="nav-icon">📅</span>
+      <span class="nav-label">Book</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('patients')" id="nav-patients">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Patients</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('reminders')" id="nav-reminders">
+      <span class="nav-icon">🔔</span>
+      <span class="nav-label">Reminders</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('doctors')" id="nav-doctors">
+      <span class="nav-icon">👨‍⚕️</span>
+      <span class="nav-label">Doctors</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const CLINIC = {
+  name: "Mint Dentistry",
+  branches: ["Kothrud", "Sadashiv Peth"],
+  doctors: [
+    { name: "Dr. Dipti Gholap", spec: "Paediatric Dentistry", branch: "Kothrud", available: true },
+    { name: "Dr. Krati Jain",   spec: "Cosmetic & Aesthetic Dentistry", branch: "Sadashiv Peth", available: true },
+  ]
+};
+
+const PATIENTS = [
+  { id:1, name:"Riya Mehta",      age:7,  phone:"9876543210", doctor:"Dr. Dipti Gholap",  time:"10:30 AM", status:"confirmed", type:"Paediatric RCT",         branch:"Kothrud" },
+  { id:2, name:"Arjun Sharma",    age:28, phone:"9823456789", doctor:"Dr. Krati Jain",    time:"11:00 AM", status:"arrived",   type:"Scaling & Polishing",    branch:"Sadashiv Peth" },
+  { id:3, name:"Priya Kulkarni",  age:34, phone:"9745678901", doctor:"Dr. Krati Jain",    time:"12:00 PM", status:"confirmed", type:"Cosmetic Makeover Consult",branch:"Sadashiv Peth" },
+  { id:4, name:"Kabir Desai",     age:5,  phone:"9654321098", doctor:"Dr. Dipti Gholap",  time:"12:30 PM", status:"confirmed", type:"Dental Filling",         branch:"Kothrud" },
+  { id:5, name:"Sneha Patil",     age:42, phone:"9567890123", doctor:"Dr. Krati Jain",    time:"2:00 PM",  status:"pending",   type:"Ceramic Crown",          branch:"Sadashiv Peth" },
+  { id:6, name:"Raj Joshi",       age:9,  phone:"9456789012", doctor:"Dr. Dipti Gholap",  time:"3:30 PM",  status:"pending",   type:"Zirconia Crown",         branch:"Kothrud" },
+];
+
+const REMINDERS = [
+  { patient:"Arjun Sharma",   time:"10:00 AM", message:"Sent ✓", type:"Day-before reminder",   status:"sent" },
+  { patient:"Riya Mehta",     time:"10:15 AM", message:"Sent ✓", type:"Day-before reminder",   status:"sent" },
+  { patient:"Priya Kulkarni", time:"11:00 AM", message:"Sent ✓", type:"Appointment confirmation", status:"sent" },
+  { patient:"Sneha Patil",    time:"1:00 PM",  message:"Pending", type:"Day-before reminder",  status:"pending" },
+  { patient:"Raj Joshi",      time:"2:30 PM",  message:"Pending", type:"Day-before reminder",  status:"pending" },
+];
+
+let currentTab = "dashboard";
+let currentBranch = "Kothrud";
+let bookingStep = 1;
+let bookingData = {};
+let notifShown = false;
+
+// ── TAB ROUTER ─────────────────────────────────────────────
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + tab)?.classList.add('active');
+  render();
+}
+
+// ── RENDER ──────────────────────────────────────────────────
+function render() {
+  const page = document.getElementById('page-content');
+  page.className = 'page fade-up';
+  void page.offsetWidth;
+  page.className = 'page fade-up';
+
+  if (currentTab === 'dashboard') renderDashboard();
+  else if (currentTab === 'book')  renderBook();
+  else if (currentTab === 'patients') renderPatients();
+  else if (currentTab === 'reminders') renderReminders();
+  else if (currentTab === 'doctors') renderDoctors();
+}
+
+// ── DASHBOARD ───────────────────────────────────────────────
+function renderDashboard() {
+  const today = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+  const confirmed = PATIENTS.filter(p=>p.status==='confirmed'||p.status==='arrived').length;
+  const pending   = PATIENTS.filter(p=>p.status==='pending').length;
+  const arrived   = PATIENTS.filter(p=>p.status==='arrived').length;
+
+  document.getElementById('header-sub').textContent = `Mint Dentistry · ${currentBranch}`;
+
+  document.getElementById('page-content').innerHTML = `
+    <!-- Branch toggle -->
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      ${CLINIC.branches.map(b => `
+        <button onclick="switchBranch('${b}')" style="flex:1;padding:9px;font-family:var(--mono);font-size:11px;border-radius:8px;cursor:pointer;
+          background:${currentBranch===b?'var(--greenFaint)':'transparent'};
+          border:1px solid ${currentBranch===b?'var(--greenBorder)':'var(--border)'};
+          color:${currentBranch===b?'var(--green)':'var(--muted)'}">
+          ${b}
+        </button>
+      `).join('')}
+    </div>
+
+    <!-- Date -->
+    <div style="margin-bottom:16px;">
+      <div class="serif" style="font-size:20px;color:var(--text);margin-bottom:2px;">Good morning 👋</div>
+      <div style="font-size:11px;color:var(--muted);">${today} · ${currentBranch} Branch</div>
+    </div>
+
+    <!-- Stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;">
+      ${[
+        {l:"TODAY",   v:PATIENTS.filter(p=>p.branch===currentBranch).length, c:"var(--green)"},
+        {l:"ARRIVED", v:arrived, c:"var(--amber)"},
+        {l:"PENDING", v:pending, c:"var(--muted)"},
+      ].map(s=>`
+        <div class="card" style="padding:12px 8px;text-align:center;">
+          <div class="mono" style="font-size:22px;font-weight:700;color:${s.c};">${s.v}</div>
+          <div style="font-size:8px;color:var(--muted);letter-spacing:0.1em;margin-top:2px;">${s.l}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Today's appointments -->
+    <div class="sect">TODAY'S APPOINTMENTS — ${currentBranch.toUpperCase()}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+      ${PATIENTS.filter(p=>p.branch===currentBranch).map(p => `
+        <div class="card" style="padding:13px;border-left:3px solid ${p.status==='arrived'?'var(--green)':p.status==='confirmed'?'var(--amber)':'var(--border)'};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);">${p.name} <span style="font-size:10px;color:var(--muted);">(${p.age}y)</span></div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">${p.type}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono" style="font-size:12px;color:var(--green);">${p.time}</div>
+              <span class="chip ${p.status==='arrived'?'chip-green':p.status==='confirmed'?'chip-amber':'chip-muted'}" style="margin-top:4px;display:inline-block;">
+                ${p.status.toUpperCase()}
+              </span>
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--muted);">👨‍⚕️ ${p.doctor}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- WhatsApp widget -->
+    <div class="card-warm" style="padding:14px;background:rgba(37,211,102,0.05);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-size:18px;">💬</span>
+        <div class="mono" style="font-size:10px;color:var(--green);letter-spacing:0.1em;">LAST WHATSAPP BOOKING</div>
+      </div>
+      <div style="font-size:12px;color:var(--text);line-height:1.6;">
+        <span style="color:var(--muted);">Patient:</span> Kavya Nair<br>
+        <span style="color:var(--muted);">Booked:</span> Today 8:42 AM via WhatsApp<br>
+        <span style="color:var(--muted);">Slot:</span> Tomorrow 11:00 AM · Dr. Krati Jain<br>
+        <span style="color:var(--green);">✓ Reminder scheduled automatically</span>
+      </div>
+    </div>
+  `;
+}
+
+function switchBranch(b) {
+  currentBranch = b;
+  document.getElementById('header-sub').textContent = `Mint Dentistry · ${b}`;
+  renderDashboard();
+}
+
+// ── BOOKING ─────────────────────────────────────────────────
+function renderBook() {
+  document.getElementById('header-sub').textContent = 'New Appointment';
+  const steps = ['Doctor','Date & Time','Patient','Confirm'];
+
+  document.getElementById('page-content').innerHTML = `
+    <!-- Progress -->
+    <div style="display:flex;gap:6px;margin-bottom:20px;">
+      ${steps.map((s,i)=>`
+        <div style="flex:1;">
+          <div style="height:3px;border-radius:2px;background:${i<bookingStep?'var(--green)':'var(--faint)'};transition:background 0.3s;"></div>
+          <div style="font-size:8px;color:${i<bookingStep?'var(--green)':'var(--muted)'};margin-top:4px;font-family:var(--mono);letter-spacing:0.06em;">${s}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div id="booking-content"></div>
+  `;
+
+  renderBookingStep();
+}
+
+function renderBookingStep() {
+  const content = document.getElementById('booking-content');
+  if (!content) return;
+
+  if (bookingStep === 1) {
+    content.innerHTML = `
+      <div class="sect">SELECT DOCTOR</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+        ${CLINIC.doctors.map(d=>`
+          <div onclick="selectDoctor('${d.name}','${d.branch}')"
+            style="cursor:pointer;padding:16px;border-radius:12px;border:1px solid ${bookingData.doctor===d.name?'var(--greenBorder)':'var(--border)'};
+              background:${bookingData.doctor===d.name?'var(--greenFaint)':'var(--panel)'};transition:all 0.15s;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;">${d.name}</div>
+                <div style="font-size:11px;color:var(--muted);">${d.spec}</div>
+                <div style="font-size:10px;color:var(--green);margin-top:4px;">📍 ${d.branch}</div>
+              </div>
+              <span class="chip chip-green">AVAILABLE</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  else if (bookingStep === 2) {
+    const slots = ["9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","2:00 PM","2:30 PM","3:00 PM","4:00 PM","4:30 PM","5:00 PM"];
+    const taken = ["10:30 AM","11:00 AM","3:00 PM"];
+    content.innerHTML = `
+      <div class="sect">SELECT TIME SLOT</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">👨‍⚕️ ${bookingData.doctor} · ${bookingData.branch}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">
+        ${slots.map(s=>{
+          const isT = taken.includes(s);
+          const isSel = bookingData.slot===s;
+          return `
+            <button onclick="${isT?'':'selectSlot(\"'+s+'\")'}}"
+              style="padding:10px 4px;border-radius:8px;font-family:var(--mono);font-size:11px;cursor:${isT?'not-allowed':'pointer'};
+                background:${isSel?'var(--green)':isT?'var(--faint)':'var(--panel)'};
+                color:${isSel?'#060F09':isT?'rgba(232,240,235,0.2)':'var(--muted)'};
+                border:1px solid ${isSel?'var(--green)':isT?'transparent':'var(--border)'};
+                ${isT?'text-decoration:line-through;':''}" ${isT?'disabled':''}>
+              ${s}
+            </button>`;
+        }).join('')}
+      </div>
+      ${bookingData.slot?`<button class="btn-primary" style="width:100%" onclick="nextStep()">CONFIRM SLOT →</button>`:''}
+    `;
+  }
+
+  else if (bookingStep === 3) {
+    content.innerHTML = `
+      <div class="sect">PATIENT DETAILS</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+        <div>
+          <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:6px;">PATIENT NAME</div>
+          <input id="inp-name" placeholder="Full name" value="${bookingData.patientName||''}"
+            oninput="bookingData.patientName=this.value"
+            style="width:100%;background:var(--faint);border:1px solid var(--border);border-radius:8px;
+              padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:14px;outline:none;">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:6px;">WHATSAPP NUMBER</div>
+          <input id="inp-phone" placeholder="98XXXXXXXX" type="tel" value="${bookingData.phone||''}"
+            oninput="bookingData.phone=this.value"
+            style="width:100%;background:var(--faint);border:1px solid var(--border);border-radius:8px;
+              padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:14px;outline:none;">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);letter-spacing:0.08em;margin-bottom:6px;">TREATMENT TYPE</div>
+          <select oninput="bookingData.type=this.value"
+            style="width:100%;background:var(--faint);border:1px solid var(--border);border-radius:8px;
+              padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;">
+            <option>Select treatment</option>
+            <option>Consultation</option>
+            <option>Scaling & Polishing</option>
+            <option>Dental Filling</option>
+            <option>Root Canal Treatment</option>
+            <option>Zirconia Crown</option>
+            <option>Ceramic Crown</option>
+            <option>Cosmetic Makeover</option>
+            <option>Paediatric Checkup</option>
+            <option>Teeth Straightening</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%" onclick="nextStep()">NEXT →</button>
+    `;
+  }
+
+  else if (bookingStep === 4) {
+    content.innerHTML = `
+      <div class="sect">CONFIRM BOOKING</div>
+      <div class="card-warm" style="padding:18px;margin-bottom:16px;">
+        ${[
+          {l:"Doctor",   v:bookingData.doctor||"Dr. Krati Jain"},
+          {l:"Branch",   v:bookingData.branch||"Sadashiv Peth"},
+          {l:"Time",     v:bookingData.slot||"11:00 AM"},
+          {l:"Patient",  v:bookingData.patientName||"Priya Kulkarni"},
+          {l:"Mobile",   v:bookingData.phone||"98XXXXXXXX"},
+          {l:"Treatment",v:bookingData.type||"Scaling & Polishing"},
+        ].map(r=>`
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:11px;color:var(--muted);">${r.l}</span>
+            <span style="font-size:12px;color:var(--text);font-weight:500;">${r.v}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div style="background:rgba(37,211,102,0.07);border:1px solid var(--greenBorder);border-radius:10px;padding:12px;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--green);line-height:1.6;">
+          💬 WhatsApp confirmation will be sent automatically<br>
+          🔔 Reminder will be sent 24 hours before appointment<br>
+          ✓ Patient added to today's schedule
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%" onclick="confirmBooking()">CONFIRM BOOKING ✓</button>
+    `;
+  }
+
+  else if (bookingStep === 5) {
+    content.innerHTML = `
+      <div style="text-align:center;padding:32px 0;">
+        <div style="font-size:52px;margin-bottom:16px;">✅</div>
+        <div class="serif" style="font-size:22px;color:var(--text);margin-bottom:8px;">Booking Confirmed</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:24px;">
+          WhatsApp confirmation sent to patient.<br>
+          Reminder scheduled for 24 hours before.<br>
+          Appointment added to today's schedule.
+        </div>
+        <div class="card" style="padding:14px;text-align:left;margin-bottom:20px;">
+          <div style="font-size:10px;color:var(--green);font-family:var(--mono);letter-spacing:0.1em;margin-bottom:8px;">BOOKING SUMMARY</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.9;">
+            Patient · <span style="color:var(--text);">${bookingData.patientName||"Patient"}</span><br>
+            Doctor · <span style="color:var(--text);">${bookingData.doctor||"Dr. Krati Jain"}</span><br>
+            Time · <span style="color:var(--green);">${bookingData.slot||"11:00 AM"}</span>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="resetBooking()">BOOK ANOTHER →</button>
+      </div>
+    `;
+  }
+}
+
+function selectDoctor(name, branch) {
+  bookingData.doctor = name;
+  bookingData.branch = branch;
+  renderBookingStep();
+  setTimeout(()=>nextStep(), 300);
+}
+
+function selectSlot(slot) {
+  bookingData.slot = slot;
+  renderBookingStep();
+}
+
+function nextStep() {
+  bookingStep++;
+  renderBook();
+}
+
+function confirmBooking() {
+  bookingStep = 5;
+  renderBook();
+}
+
+function resetBooking() {
+  bookingStep = 1;
+  bookingData = {};
+  renderBook();
+}
+
+// ── PATIENTS ────────────────────────────────────────────────
+function renderPatients() {
+  document.getElementById('header-sub').textContent = 'Patient List';
+  document.getElementById('page-content').innerHTML = `
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <input placeholder="Search patients..." 
+        style="flex:1;background:var(--faint);border:1px solid var(--border);border-radius:8px;
+          padding:10px 13px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;">
+    </div>
+    <div class="sect">ALL PATIENTS TODAY (${PATIENTS.length})</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${PATIENTS.map((p,i)=>`
+        <div class="card" style="padding:13px;animation:fade-up 0.3s ease ${i*0.05}s both;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);">${p.name}</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:2px;">${p.type}</div>
+            </div>
+            <span class="chip ${p.status==='arrived'?'chip-green':p.status==='confirmed'?'chip-amber':'chip-muted'}">
+              ${p.status.toUpperCase()}
+            </span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+            <span>👨‍⚕️ ${p.doctor}</span>
+            <span class="mono" style="color:var(--green);">${p.time}</span>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;">📍 ${p.branch} · 📱 ${p.phone}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ── REMINDERS ───────────────────────────────────────────────
+function renderReminders() {
+  document.getElementById('header-sub').textContent = 'Auto Reminders';
+  const sent = REMINDERS.filter(r=>r.status==='sent').length;
+
+  document.getElementById('page-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+      <div class="card" style="padding:14px;text-align:center;">
+        <div class="mono" style="font-size:24px;font-weight:700;color:var(--green);">${sent}</div>
+        <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-top:2px;">SENT TODAY</div>
+      </div>
+      <div class="card" style="padding:14px;text-align:center;">
+        <div class="mono" style="font-size:24px;font-weight:700;color:var(--amber);">${REMINDERS.length-sent}</div>
+        <div style="font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-top:2px;">SCHEDULED</div>
+      </div>
+    </div>
+
+    <div class="card-warm" style="padding:13px;margin-bottom:16px;background:rgba(37,211,102,0.05);">
+      <div style="font-size:11px;color:var(--green);line-height:1.7;">
+        🤖 All reminders are sent automatically via WhatsApp.<br>
+        No manual action needed from doctor or receptionist.
+      </div>
+    </div>
+
+    <div class="sect">REMINDER LOG</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${REMINDERS.map(r=>`
+        <div class="card" style="padding:12px;border-left:3px solid ${r.status==='sent'?'var(--green)':'var(--amber)'};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+            <div style="font-size:13px;font-weight:500;color:var(--text);">${r.patient}</div>
+            <span class="chip ${r.status==='sent'?'chip-green':'chip-amber'}">${r.status==='sent'?'SENT ✓':'SCHEDULED'}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);">${r.type}</div>
+          <div class="mono" style="font-size:10px;color:var(--green);margin-top:4px;">${r.time}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ── DOCTORS ─────────────────────────────────────────────────
+function renderDoctors() {
+  document.getElementById('header-sub').textContent = 'Doctor Panel';
+  document.getElementById('page-content').innerHTML = `
+    <div class="sect">DOCTORS — BOTH BRANCHES</div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;">
+      ${CLINIC.doctors.map(d=>{
+        const pts = PATIENTS.filter(p=>p.doctor===d.name);
+        const done = pts.filter(p=>p.status==='arrived').length;
+        return `
+          <div class="card-warm" style="padding:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+              <div>
+                <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px;">${d.name}</div>
+                <div style="font-size:11px;color:var(--muted);">${d.spec}</div>
+                <div style="font-size:10px;color:var(--green);margin-top:4px;">📍 ${d.branch}</div>
+              </div>
+              <span class="chip chip-green">ONLINE</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              ${[
+                {l:"TODAY",   v:pts.length, c:"var(--green)"},
+                {l:"SEEN",    v:done, c:"var(--amber)"},
+                {l:"PENDING", v:pts.length-done, c:"var(--muted)"},
+              ].map(s=>`
+                <div style="background:var(--faint);border-radius:8px;padding:10px 6px;text-align:center;">
+                  <div class="mono" style="font-size:18px;font-weight:700;color:${s.c};">${s.v}</div>
+                  <div style="font-size:8px;color:var(--muted);letter-spacing:0.1em;">${s.l}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="sect">REMOTE ACCESS</div>
+    <div class="card" style="padding:14px;">
+      <div style="font-size:12px;color:var(--muted);line-height:1.8;">
+        ✓ Dr. Dipti viewing from <span style="color:var(--text);">Kothrud branch</span><br>
+        ✓ Dr. Krati viewing from <span style="color:var(--text);">Sadashiv Peth branch</span><br>
+        ✓ Receptionist has <span style="color:var(--text);">both branches visible</span><br>
+        <span style="color:var(--green);">All on WhatsApp · No app install needed</span>
+      </div>
+    </div>
+  `;
+}
+
+// ── INIT ────────────────────────────────────────────────────
+render();
+
+// Show notification after 3 seconds
+setTimeout(()=>{
+  if (!notifShown) {
+    notifShown = true;
+    const n = document.createElement('div');
+    n.innerHTML = `
+      <div style="position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);
+        background:#112018;border:1px solid var(--greenBorder);border-radius:12px;
+        padding:12px 16px;z-index:999;max-width:300px;width:90%;
+        box-shadow:0 8px 32px rgba(0,0,0,0.3);animation:fade-up 0.3s ease;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:16px;">💬</span>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text);">New WhatsApp Booking</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:2px;">Kavya Nair booked · Tomorrow 11:00 AM</div>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(n);
+    setTimeout(()=>n.remove(), 4000);
+  }
+}, 3000);
+</script>
+</body>
+</html>
